@@ -20,6 +20,7 @@ LEVATOR_ANI = [
     "Iliococcygeus muscle.l",
 ]
 SAPHENOUS_OPENING_BELOW_LIGAMENT_M = 0.03
+FEMORAL_SHEATH_BELOW_LIGAMENT_M = 0.015
 
 # Every object a rule reads. The exporter makes sure these are evaluated.
 NEEDED = [
@@ -39,6 +40,7 @@ NEEDED = [
     "Tibia.r",
     "Great saphenous vein.r",
     "Femoral artery.r",
+    "Femoral vein.r",
     "Adductor magnus.r",
     "Obturator nerve.r",
     "Obturator membrane.r",
@@ -191,6 +193,20 @@ def compute(objects, depsgraph):
     if ta_hit is not None and rectus_front is not None and ta_hit.y > rectus_front.y + 0.003:
         pins["transversus_aponeurosis"] = pin(ta_hit, ANTERIOR, "Transversus abdominis muscle.r", False)
 
+    # Arcuate line: one third of the way from the umbilicus down to the pubic crest, where rectus ends.
+    rectus_low, rectus_high = bounds(rectus_verts, 2)
+    arcuate_z = umbilicus_z - (umbilicus_z - rectus_low) / 3
+    arcuate_slice = []
+    for vertex in rectus_verts:
+        if abs(vertex.z - arcuate_z) < 0.006:
+            arcuate_slice.append(vertex)
+    arcuate_lateral, arcuate_medial = bounds(arcuate_slice, 0)
+    arcuate_origin = Vector(((arcuate_lateral + arcuate_medial) / 2, -0.5, arcuate_z))
+    arcuate_front = rectus_bvh.ray_cast(arcuate_origin, POSTERIOR)[0]
+    arcuate_hit = bvh_of(ta_verts, ta_faces).ray_cast(arcuate_origin, POSTERIOR)[0]
+    if arcuate_hit is not None and arcuate_front is not None and arcuate_hit.y > arcuate_front.y + 0.003:
+        pins["arcuate_line"] = pin(arcuate_hit, ANTERIOR, "Transversus abdominis muscle.r", False)
+
     # ---- xiphisternal joint: where the two sternal meshes meet -------------
     body_verts, body_faces = mesh_data(objects["Body of sternum"], depsgraph)
     xiphoid_verts, xiphoid_faces = mesh_data(objects["Xiphoid process"], depsgraph)
@@ -282,6 +298,17 @@ def compute(objects, depsgraph):
     femoral = spline_points(objects["Femoral artery.r"], 0)
     vessels = ["Femoral artery.r", "Popliteal artery.r"]
     pins["adductor_hiatus"] = pin(femoral[len(femoral) - 1], Vector((0.7, 0.7, 0.0)), "Adductor magnus.r", True, vessels)
+
+    # Femoral sheath: around the artery and vein just below the inguinal ligament, where the artery model starts.
+    artery = densify(femoral, 20)
+    travelled = 0.0
+    index = 0
+    while index < len(artery) - 1 and travelled < FEMORAL_SHEATH_BELOW_LIGAMENT_M:
+        travelled = travelled + (artery[index + 1] - artery[index]).length
+        index = index + 1
+    vein = densify(spline_points(objects["Femoral vein.r"], 0), 20)
+    beside = nearest_vertex(vein, artery[index])
+    pins["femoral_sheath"] = pin((artery[index] + beside) / 2, ANTERIOR, "Femoral artery.r", True, ["Femoral vein.r"])
 
     # ---- the two parts of adductor magnus -----------------------------------
     magnus_verts, magnus_faces = mesh_data(objects["Adductor magnus.r"], depsgraph)

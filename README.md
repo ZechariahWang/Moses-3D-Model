@@ -34,13 +34,16 @@ blender -b --disable-autoexec --factory-startup Z-Anatomy/Startup.blend --python
 
 ## Audit
 
-288 list entries: 277 can be shown in 3D and 11 cannot. The test suite fails if any entry lacks both a model and a stated reason, and about 170 anatomical relation checks (for example ASIS above AIIS, medial meniscus medial to lateral) guard against misplaced or swapped structures. The in-app Progress tab lists every gap and every approximation with its reason.
+288 list entries: 284 can be shown in 3D and 4 cannot. The test suite fails if any entry lacks both a model and a stated reason, and about 190 anatomical relation checks (for example ASIS above AIIS, medial meniscus medial to lateral) guard against misplaced or swapped structures. The in-app Progress tab lists every gap and every approximation with its reason.
 
-Three kinds of placement, in decreasing order of trust:
+Kinds of placement, in decreasing order of trust:
 
 - Atlas objects and atlas labels: most structures. Two atlas labels were wrong for this course and are corrected: the medial and lateral supracondylar line labels are swapped in Z-Anatomy, and its "Body of pubis" label marks the acetabular part.
-- Pins placed by rule on other models (20 entries, see `scripts/derived_pins.py`): tendinous intersections, linea semilunaris, xiphisternal joint, the three aponeuroses and the rectus sheath layers, lumbosacral trunk, sacral anterior rami, rectal and urogenital hiatus, quadriceps tendon, patellar ligament, saphenous opening, adductor hiatus, the two parts of adductor magnus, obturator canal. Each is marked approximate in the app. The aponeurosis and sheath pins are the weakest, because the models do not mark where muscle ends and aponeurosis begins. Puborectalis is shown as the atlas's pubo-analis sling.
-- No model (11): the four cavity and region headings, the internal oblique laminae (not examinable), arcuate line of the rectus sheath, parietal peritoneum, femoral sheath, inferior gluteal nerve, nerve to vastus medialis, lateral sural cutaneous nerve. The arcuate line, peritoneum, femoral sheath and inferior gluteal nerve show a public-domain Gray's Anatomy (1918) plate instead (`public/gray`). No plate that labels the last two was found.
+- Atlas label points for regions: the abdominal cavity, greater pelvis, lesser pelvis, pelvic cavity and parietal peritoneum are floating pins at Z-Anatomy's own label positions.
+- Pins placed by rule on other models (22 entries, see `scripts/derived_pins.py`): tendinous intersections, linea semilunaris, xiphisternal joint, the three aponeuroses, the rectus sheath layers and its arcuate line, lumbosacral trunk, sacral anterior rami, rectal and urogenital hiatus, quadriceps tendon, patellar ligament, femoral sheath, saphenous opening, adductor hiatus, the two parts of adductor magnus, obturator canal. Each is marked approximate in the app. The aponeurosis, sheath and arcuate line pins are the weakest: the models do not mark where muscle ends and aponeurosis begins, and the arcuate line uses the textbook one-third rule. Puborectalis is shown as the atlas's pubo-analis sling.
+- No model (4): the internal oblique laminae (not examinable), inferior gluteal nerve, lateral sural cutaneous nerve, nerve to vastus medialis. The inferior gluteal and lateral sural cutaneous nerves show a labelled figure instead; no openly licensed figure labelling the nerve to vastus medialis was found.
+
+Figures in `public/gray`: Gray's Anatomy (1918) figs. 399, 400, 545 and 828, public domain; and "RobertSteele SuralNerve GraysMODified" by Robert Steele, CC BY-SA 4.0, from Wikimedia Commons.
 
 The levator ani cards also show the two figures from the Lab 8 list. Those figures are not in this repository (`public/ref` is ignored). To recreate them, run `python -I scripts/extract_pdf_images.py "<Lab 8 pdf>" public/ref levator`, then rename the two files to `levator-superior.jpg` and `levator-inferior.jpg`.
 

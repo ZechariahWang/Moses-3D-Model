@@ -347,6 +347,8 @@ def main():
         if anchor is None:
             continue
         item = pin_items[item_id]
+        if item.get("nosnap") is True:
+            snap = False
         if "offsetMm" in item:
             # Syllabus offsets are in model axes (left, up, anterior); Blender is (left, posterior, up).
             offset = item["offsetMm"]
