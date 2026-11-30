@@ -37,7 +37,7 @@ const ID_SIZE = 256;
 const THIN_LAYERS = ["nerve", "artery", "vein"];
 const PEEL_EXPOSED_SHARE = 0.3;
 
-export type PinSpec = { pos: Vec3; dir: Vec3; label: string; node?: string };
+export type PinSpec = { pos: Vec3; dir: Vec3; label: string; node?: string; keep?: string[] };
 export type Pick = { nodeId: string; point: THREE.Vector3 | null };
 export type Target = { nodes: string[]; pins: PinSpec[] };
 export type PresentOptions = { highlight: boolean; random: boolean; label: string };
@@ -569,6 +569,7 @@ export class AnatomyScene {
     const ownBones = new Set<string>();
     for (const pin of pins) {
       if (pin.node) ownBones.add(pin.node);
+      for (const id of pin.keep ?? []) ownBones.add(id);
     }
     const centroid = this.reveal(targetIds, targetIds.size === 0 ? heads : undefined, ownBones);
     if (pins.length === 0 && targetIds.size === 1 && centroid) {
@@ -606,10 +607,13 @@ export class AnatomyScene {
       this.spotlight = new Set(bones);
       // Some pins sit on a muscle or nerve rather than on bone; keep that structure solid too.
       for (const pin of target.pins) {
-        if (pin.node && this.nodes[pin.node]) {
-          this.spotlight.add(pin.node);
-          this.layerVisible[this.nodes[pin.node].layer] = true;
-          this.hidden.delete(pin.node);
+        const solid = [...(pin.keep ?? [])];
+        if (pin.node) solid.push(pin.node);
+        for (const id of solid) {
+          if (!this.nodes[id]) continue;
+          this.spotlight.add(id);
+          this.layerVisible[this.nodes[id].layer] = true;
+          this.hidden.delete(id);
         }
       }
     }

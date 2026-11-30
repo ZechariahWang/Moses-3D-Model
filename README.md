@@ -34,13 +34,17 @@ blender -b --disable-autoexec --factory-startup Z-Anatomy/Startup.blend --python
 
 ## Audit
 
-288 list entries: 258 have a model, 30 do not, 10 are shown approximately. The test suite fails if any entry lacks both a model and a stated reason. The in-app Progress tab lists every gap with its reason.
+288 list entries: 277 can be shown in 3D and 11 cannot. The test suite fails if any entry lacks both a model and a stated reason, and about 170 anatomical relation checks (for example ASIS above AIIS, medial meniscus medial to lateral) guard against misplaced or swapped structures. The in-app Progress tab lists every gap and every approximation with its reason.
 
-Not modelled in Z-Anatomy, so not quizzed in 3D: rectus sheath and its layers, arcuate line of the sheath, linea semilunaris, tendinous intersections, the three flat-muscle aponeuroses as separate parts, parietal peritoneum, xiphisternal joint, lumbosacral trunk, sacral anterior rami, puborectalis, rectal and urogenital hiatus, inferior gluteal nerve, quadriceps tendon as a separate part, the two parts of adductor magnus, nerve to vastus medialis, saphenous opening, adductor hiatus, femoral sheath, lateral sural cutaneous nerve, and the four cavity or region headings.
+Three kinds of placement, in decreasing order of trust:
 
-Puborectalis, the rectal hiatus and the urogenital hiatus show the two levator ani figures from the Lab 8 list instead of a model. Those figures are not in this repository (`public/ref` is ignored). To recreate them, run `python -I scripts/extract_pdf_images.py "<Lab 8 pdf>" public/ref levator`, then rename the two files to `levator-superior.jpg` and `levator-inferior.jpg`.
+- Atlas objects and atlas labels: most structures. Two atlas labels were wrong for this course and are corrected: the medial and lateral supracondylar line labels are swapped in Z-Anatomy, and its "Body of pubis" label marks the acetabular part.
+- Pins placed by rule on other models (20 entries, see `scripts/derived_pins.py`): tendinous intersections, linea semilunaris, xiphisternal joint, the three aponeuroses and the rectus sheath layers, lumbosacral trunk, sacral anterior rami, rectal and urogenital hiatus, quadriceps tendon, patellar ligament, saphenous opening, adductor hiatus, the two parts of adductor magnus, obturator canal. Each is marked approximate in the app. The aponeurosis and sheath pins are the weakest, because the models do not mark where muscle ends and aponeurosis begins. Puborectalis is shown as the atlas's pubo-analis sling.
+- No model (11): the four cavity and region headings, the internal oblique laminae (not examinable), arcuate line of the rectus sheath, parietal peritoneum, femoral sheath, inferior gluteal nerve, nerve to vastus medialis, lateral sural cutaneous nerve. The arcuate line, peritoneum, femoral sheath and inferior gluteal nerve show a public-domain Gray's Anatomy (1918) plate instead (`public/gray`). No plate that labels the last two was found.
 
-Landmark pins have not been checked by an anatomist. Verify them against the lab manual.
+The levator ani cards also show the two figures from the Lab 8 list. Those figures are not in this repository (`public/ref` is ignored). To recreate them, run `python -I scripts/extract_pdf_images.py "<Lab 8 pdf>" public/ref levator`, then rename the two files to `levator-superior.jpg` and `levator-inferior.jpg`.
+
+Placements have not been checked by an anatomist. Verify them against the lab manual.
 
 ## Licence and attribution
 

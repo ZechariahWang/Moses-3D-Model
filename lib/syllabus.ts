@@ -23,7 +23,7 @@ export type Structure = {
 };
 
 export type Vec3 = [number, number, number];
-export type Asset = { nodes?: string[]; pin?: Vec3; dir?: Vec3; node?: string; floating?: boolean };
+export type Asset = { nodes?: string[]; pin?: Vec3; dir?: Vec3; node?: string; keep?: string[]; floating?: boolean };
 export type NodeInfo = { z: string; layer: Layer; side: string; c: Vec3 };
 export type Manifest = {
   source: string;
@@ -81,7 +81,7 @@ export function practicable(s: Structure): boolean {
   return hasAsset(s) && statusOf(s) !== "nonexam";
 }
 
-export type TargetPin = { pos: Vec3; dir: Vec3; label: string; node?: string; floating: boolean };
+export type TargetPin = { pos: Vec3; dir: Vec3; label: string; node?: string; keep?: string[]; floating: boolean };
 export type Target = { nodes: string[]; pins: TargetPin[] };
 
 // Everything in the model that stands for a structure; a group is the union of its members.
@@ -99,7 +99,7 @@ export function targetOf(s: Structure): Target {
       if (!target.nodes.includes(node)) target.nodes.push(node);
     }
     if (asset.pin && asset.dir) {
-      target.pins.push({ pos: asset.pin, dir: asset.dir, label: "", node: asset.node, floating: asset.floating === true });
+      target.pins.push({ pos: asset.pin, dir: asset.dir, label: "", node: asset.node, keep: asset.keep, floating: asset.floating === true });
     }
   }
   return target;

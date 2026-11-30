@@ -393,10 +393,15 @@ def main():
             unresolved.append(item_id + ": derived rule " + rule)
             continue
         found = derived[rule]
+        keep_ids = []
+        for name in found["keep"]:
+            if name in node_ids:
+                keep_ids.append(node_ids[name])
         structures[item_id] = {
             "pin": to_gltf(found["anchor"]),
             "dir": to_gltf(found["direction"]),
             "node": node_ids[found["on"]],
+            "keep": keep_ids,
             "movedMm": 0.0,
             "floating": found["floating"],
         }

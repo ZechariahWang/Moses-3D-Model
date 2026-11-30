@@ -10,7 +10,15 @@ from mathutils.bvhtree import BVHTree
 
 ANTERIOR = Vector((0.0, -1.0, 0.0))
 POSTERIOR = Vector((0.0, 1.0, 0.0))
-UP = Vector((0.0, 0.0, 1.0))
+# Looking down into the pelvis from above and in front, like a superior view of the pelvic floor.
+INTO_PELVIS = Vector((0.0, -0.7, 0.7))
+LEVATOR_ANI = [
+    "Pubo-analis muscle.l",
+    "Pubococcygeus muscle.r",
+    "Pubococcygeus muscle.l",
+    "Iliococcygeus muscle.r",
+    "Iliococcygeus muscle.l",
+]
 SAPHENOUS_OPENING_BELOW_LIGAMENT_M = 0.03
 
 # Every object a rule reads. The exporter makes sure these are evaluated.
@@ -119,8 +127,12 @@ def bounds(verts, axis):
     return low, high
 
 
-def pin(anchor, direction, on, floating):
-    return {"anchor": anchor, "direction": direction.normalized(), "on": on, "floating": floating}
+def pin(anchor, direction, on, floating, keep=None):
+    # "keep" lists further models that must stay visible for the pin to make sense.
+    names = [on]
+    if keep is not None:
+        names.extend(keep)
+    return {"anchor": anchor, "direction": direction.normalized(), "on": on, "floating": floating, "keep": names}
 
 
 def compute(objects, depsgraph):
@@ -227,7 +239,7 @@ def compute(objects, depsgraph):
     floor_z = (sling_low + sling_high) / 2
     if count > 0:
         floor_z = total_z / count
-    pins["rectal_hiatus"] = pin(Vector((0.0, anal_y, floor_z)), UP, "Pubo-analis muscle.r", True)
+    pins["rectal_hiatus"] = pin(Vector((0.0, anal_y, floor_z)), INTO_PELVIS, "Pubo-analis muscle.r", True, LEVATOR_ANI)
 
     urethra = objects["Urethra"]
     urethra_points = []
@@ -237,7 +249,7 @@ def compute(objects, depsgraph):
     for point in urethra_points:
         if abs(point.z - floor_z) < abs(crossing.z - floor_z):
             crossing = point
-    pins["urogenital_hiatus"] = pin(Vector((0.0, crossing.y, floor_z)), UP, "Pubo-analis muscle.r", True)
+    pins["urogenital_hiatus"] = pin(Vector((0.0, crossing.y, floor_z)), INTO_PELVIS, "Pubo-analis muscle.r", True, LEVATOR_ANI)
 
     # ---- quadriceps tendon and patellar ligament: tendon faces of rectus femoris
     femoris_verts, femoris_faces = mesh_data(objects["Rectus femoris muscle.r"], depsgraph)
@@ -266,9 +278,10 @@ def compute(objects, depsgraph):
     while index > 0 and travelled < SAPHENOUS_OPENING_BELOW_LIGAMENT_M:
         travelled = travelled + (saphenous[index] - saphenous[index - 1]).length
         index = index - 1
-    pins["saphenous_opening"] = pin(saphenous[index], ANTERIOR, "Great saphenous vein.r", True)
+    pins["saphenous_opening"] = pin(saphenous[index], ANTERIOR, "Great saphenous vein.r", True, ["Femoral vein.r"])
     femoral = spline_points(objects["Femoral artery.r"], 0)
-    pins["adductor_hiatus"] = pin(femoral[len(femoral) - 1], Vector((0.7, 0.7, 0.0)), "Adductor magnus.r", True)
+    vessels = ["Femoral artery.r", "Popliteal artery.r"]
+    pins["adductor_hiatus"] = pin(femoral[len(femoral) - 1], Vector((0.7, 0.7, 0.0)), "Adductor magnus.r", True, vessels)
 
     # ---- the two parts of adductor magnus -----------------------------------
     magnus_verts, magnus_faces = mesh_data(objects["Adductor magnus.r"], depsgraph)
@@ -299,6 +312,7 @@ def compute(objects, depsgraph):
         if gap < canal_gap:
             canal_gap = gap
             canal = point
-    pins["obturator_canal"] = pin(canal, Vector((0.9, -0.3, 0.3)), "Obturator membrane.r", True)
+    contents = ["Obturator nerve.r", "Obturator artery.r"]
+    pins["obturator_canal"] = pin(canal, Vector((0.9, -0.3, 0.3)), "Obturator membrane.r", True, contents)
 
     return pins
