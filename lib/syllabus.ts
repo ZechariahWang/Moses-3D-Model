@@ -78,3 +78,42 @@ export function examinable(s: Structure): boolean {
 export function practicable(s: Structure): boolean {
   return hasAsset(s) && statusOf(s) !== "nonexam";
 }
+
+export type TargetPin = { pos: Vec3; dir: Vec3; label: string; node?: string; floating: boolean };
+export type Target = { nodes: string[]; pins: TargetPin[] };
+
+// Everything in the model that stands for a structure; a group is the union of its members.
+export function targetOf(s: Structure): Target {
+  const target: Target = { nodes: [], pins: [] };
+  const queue = [s];
+  while (queue.length > 0) {
+    const current = queue.shift() as Structure;
+    for (const member of current.members ?? []) {
+      queue.push(BY_ID[member]);
+    }
+    const asset = MANIFEST.structures[current.id];
+    if (!asset) continue;
+    for (const node of asset.nodes ?? []) {
+      if (!target.nodes.includes(node)) target.nodes.push(node);
+    }
+    if (asset.pin && asset.dir) {
+      target.pins.push({ pos: asset.pin, dir: asset.dir, label: "", node: asset.node, floating: asset.floating === true });
+    }
+  }
+  return target;
+}
+
+// The most specific list entry that a clicked model part belongs to.
+export function structureForNode(nodeId: string): Structure | null {
+  let best: Structure | null = null;
+  let bestSize = Infinity;
+  for (const s of STRUCTURES) {
+    const nodes = MANIFEST.structures[s.id]?.nodes;
+    if (!nodes || !nodes.includes(nodeId)) continue;
+    if (nodes.length < bestSize) {
+      best = s;
+      bestSize = nodes.length;
+    }
+  }
+  return best;
+}

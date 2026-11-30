@@ -1,0 +1,185 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BY_ID, STRUCTURES, practicable, targetOf } from "../lib/syllabus";
+import { grade } from "../lib/grade";
+import { pickNext } from "../lib/adaptive";
+import { ClickAction, Shared, StatusTag, StructureCard, Tools, inLabs, pickHitsTarget } from "./shared";
+
+export type QuizMode = "identify" | "locate" | "adaptive";
+type Question = { id: string; type: "identify" | "locate"; serial: number };
+type Outcome = { correct: boolean; note: string };
+
+const IDENTIFY_SHARE = 0.65;
+
+export default function Quiz({ mode, scene, progress, labs, record, onPick }: Shared & { mode: QuizMode }) {
+  const pool = useMemo(() => STRUCTURES.filter((s) => practicable(s) && inLabs(s, labs)).map((s) => s.id), [labs]);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [answer, setAnswer] = useState("");
+  const [hint, setHint] = useState(false);
+  const [action, setAction] = useState<ClickAction>("select");
+  const [session, setSession] = useState({ right: 0, total: 0 });
+  const inputRef = useRef<HTMLInputElement>(null);
+  const statsRef = useRef(progress.stats);
+  statsRef.current = progress.stats;
+
+  function nextQuestion(previous: Question | null) {
+    if (pool.length === 0) {
+      setQuestion(null);
+      return;
+    }
+    let id: string;
+    if (mode === "adaptive") {
+      id = pickNext(pool, statsRef.current, Math.random, previous?.id);
+    } else {
+      const choices = pool.length > 1 ? pool.filter((candidate) => candidate !== previous?.id) : pool;
+      id = choices[Math.floor(Math.random() * choices.length)];
+    }
+    let type: "identify" | "locate" = mode === "locate" ? "locate" : "identify";
+    if (mode === "adaptive" && Math.random() > IDENTIFY_SHARE) type = "locate";
+    setQuestion({ id, type, serial: (previous?.serial ?? 0) + 1 });
+    setOutcome(null);
+    setAnswer("");
+    setHint(false);
+    setAction("select");
+  }
+
+  useEffect(() => {
+    nextQuestion(null);
+    return () => scene.clearMarks();
+    // A new pool or mode starts a fresh run of questions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pool, mode]);
+
+  useEffect(() => {
+    if (!question) return;
+    const s = BY_ID[question.id];
+    if (question.type === "identify") {
+      scene.present(targetOf(s), { highlight: true, random: false, label: "?" });
+      inputRef.current?.focus();
+    } else {
+      scene.clearMarks();
+      scene.resetDissection();
+      scene.home(true);
+    }
+  }, [question, scene]);
+
+  function finish(correct: boolean, note: string) {
+    if (!question) return;
+    const target = targetOf(BY_ID[question.id]);
+    if (question.type === "locate") scene.showcase(target, "");
+    scene.markCorrect(target);
+    setOutcome({ correct, note });
+  }
+
+  function commitAndNext() {
+    if (!question || !outcome) return;
+    record(question.id, outcome.correct);
+    setSession((old) => ({ right: old.right + (outcome.correct ? 1 : 0), total: old.total + 1 }));
+    nextQuestion(question);
+  }
+
+  useEffect(() => {
+    onPick((pick) => {
+      if (!pick || !question || outcome || question.type !== "locate") return;
+      if (action === "remove") {
+        scene.hideNodes([pick.nodeId]);
+        return;
+      }
+      const hit = pickHitsTarget(pick, targetOf(BY_ID[question.id]));
+      finish(hit, hit ? "" : "That was not it. The correct location is now marked.");
+    });
+    return () => onPick(null);
+  });
+
+  if (pool.length === 0) return <p className="muted">Choose at least one lab above to get questions.</p>;
+  if (!question) return null;
+  const s = BY_ID[question.id];
+
+  return (
+    <div>
+      <div className="row spread">
+        <span className="small muted">
+          {mode === "adaptive" ? "Weighted toward your misses and look-alikes" : "Practice, no time limit"}
+        </span>
+        <span className="small muted">
+          {session.right} of {session.total} this session
+        </span>
+      </div>
+
+      {question.type === "identify" && !outcome && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const result = grade(answer, s);
+            const note = result.result === "spelling" ? "Counted, but check the spelling: " + s.name + "." : "";
+            finish(result.result !== "wrong", note);
+          }}
+        >
+          <h2 style={{ margin: "10px 0" }}>{s.kind === "group" ? "Name the region formed by the marked structures" : "Name the marked structure"}</h2>
+          <StatusTag s={s} />
+          <input ref={inputRef} className="field" value={answer} onChange={(event) => setAnswer(event.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label="Your answer" style={{ margin: "10px 0" }} />
+          <div className="row">
+            <button className="btn primary" type="submit">
+              Check answer
+            </button>
+            <button className="btn" type="button" onClick={() => setHint(true)}>
+              Hint
+            </button>
+            <button className="btn" type="button" onClick={() => finish(false, "Skipped.")}>
+              Skip
+            </button>
+          </div>
+          {hint && (
+            <p className="small">
+              {s.sec}. Starts with &ldquo;{s.name.slice(0, 1)}&rdquo;, {s.name.split(" ").length} word{s.name.split(" ").length > 1 ? "s" : ""}.
+            </p>
+          )}
+        </form>
+      )}
+
+      {question.type === "locate" && !outcome && (
+        <div>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Click this on the model
+          </p>
+          <h2>{s.name}</h2>
+          <StatusTag s={s} />
+          <p className="small muted">Rotate and remove layers to reach deep structures, then switch back to Select and click.</p>
+          <Tools scene={scene} action={action} setAction={setAction} />
+          <button className="btn" onClick={() => finish(false, "Skipped.")}>
+            Show me
+          </button>
+        </div>
+      )}
+
+      {outcome && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            commitAndNext();
+          }}
+        >
+          <div className={"card " + (outcome.correct ? "right" : "wrong")}>
+            <div className={"verdict " + (outcome.correct ? "right" : "wrong")}>{outcome.correct ? "Correct" : "Not quite"}</div>
+            <h2>{s.name}</h2>
+            {question.type === "identify" && answer.trim() !== "" && !outcome.correct && <p className="small">You wrote: {answer}</p>}
+            {outcome.note && <p className="small">{outcome.note}</p>}
+            <StructureCard s={s} />
+          </div>
+          <div className="row">
+            <button className="btn primary" type="submit" autoFocus>
+              Next structure
+            </button>
+            {!outcome.correct && (
+              <button className="btn" type="button" onClick={() => setOutcome({ correct: true, note: "Marked correct by you." })}>
+                I had it right
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
