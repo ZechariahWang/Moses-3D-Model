@@ -23,7 +23,7 @@ export type Structure = {
 
 export type Vec3 = [number, number, number];
 export type Asset = { nodes?: string[]; pin?: Vec3; dir?: Vec3; node?: string; floating?: boolean };
-export type NodeInfo = { z: string; layer: Layer; side: string };
+export type NodeInfo = { z: string; layer: Layer; side: string; c: Vec3 };
 export type Manifest = {
   source: string;
   nodes: Record<string, NodeInfo>;

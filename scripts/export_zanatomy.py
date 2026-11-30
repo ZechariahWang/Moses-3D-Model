@@ -188,6 +188,7 @@ def main():
     export_names = []
     structure_nodes = {}
     pin_sources = {}
+    pin_items = {}
 
     for obj in bpy.data.objects:
         if is_context(obj):
@@ -207,6 +208,7 @@ def main():
                     export_names.append(name)
         if item["kind"] == "pin":
             pin_sources[item["id"]] = item["z"]
+            pin_items[item["id"]] = item
 
     # Everything that must be evaluated goes into one visible collection.
     source_col = bpy.data.collections.new("EXPORT_SRC")
@@ -256,7 +258,11 @@ def main():
         layer = layer_of(obj)
         base, suffix = split_name(name)
         node_ids[name] = node_id
-        nodes[node_id] = {"z": base, "layer": layer, "side": suffix}
+        centre = Vector((0.0, 0.0, 0.0))
+        for vertex in mesh.vertices:
+            centre = centre + obj.matrix_world @ vertex.co
+        centre = centre / len(mesh.vertices)
+        nodes[node_id] = {"z": base, "layer": layer, "side": suffix, "c": to_gltf(centre)}
         for material in mesh.materials:
             if material is not None:
                 material_names.add(material.name)
@@ -331,6 +337,17 @@ def main():
                     snap = False
         if anchor is None:
             continue
+        item = pin_items[item_id]
+        if "offsetMm" in item:
+            # Syllabus offsets are in model axes (left, up, anterior); Blender is (left, posterior, up).
+            offset = item["offsetMm"]
+            anchor = anchor + Vector((offset[0], -offset[2], offset[1])) / 1000.0
+            nearest_point, nearest_index, nearest_distance = tree.find(anchor)
+            anchor = bone_meshes[bone_point_nodes[nearest_index]].find_nearest(anchor)[0]
+            snap = False
+        if "view" in item:
+            view = item["view"]
+            direction = Vector((view[0], -view[2], view[1])).normalized()
         nearest_point, nearest_index, nearest_distance = tree.find(anchor)
         node_id = bone_point_nodes[nearest_index]
         if direction is None:
@@ -355,7 +372,7 @@ def main():
             "dir": to_gltf(direction),
             "node": node_id,
             "movedMm": round(moved * 1000, 1),
-            "floating": not snap,
+            "floating": not snap and "offsetMm" not in item,
         }
         pin_report.append((round(moved * 1000, 1), round(nearest_distance * 1000, 1), item_id, nodes[node_id]["z"]))
 
