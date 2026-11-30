@@ -18,6 +18,7 @@ export type Structure = {
   confuse?: string[];
   missing?: string;
   approx?: string;
+  img?: { src: string; caption: string }[];
 };
 
 export type Vec3 = [number, number, number];

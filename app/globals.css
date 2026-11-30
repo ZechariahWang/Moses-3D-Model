@@ -428,6 +428,18 @@ select {
   background: var(--mark);
 }
 
+.figure {
+  margin: 10px 0;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
+}
+
 details {
   margin: 10px 0;
 }

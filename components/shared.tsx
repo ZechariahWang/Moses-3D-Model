@@ -59,6 +59,19 @@ export function StructureCard({ s, onJump }: { s: Structure; onJump?: (id: strin
         <StatusTag s={s} />
       </div>
       {s.tip && <p>{s.tip}</p>}
+      {(s.img ?? []).map((figure) => (
+        <figure key={figure.src} className="figure">
+          {/* The figures are kept out of the repository, so hide the frame where they are absent. */}
+          <img
+            src={figure.src}
+            alt={figure.caption}
+            onError={(event) => {
+              (event.currentTarget.parentElement as HTMLElement).style.display = "none";
+            }}
+          />
+          <figcaption className="small muted">{figure.caption}. Figure from the Lab 8 structure list.</figcaption>
+        </figure>
+      ))}
       {s.missing && <p className="small muted">Why there is no model: {s.missing}.</p>}
       {s.approx && <p className="small muted">Placement note: {s.approx}.</p>}
       {others.length > 0 && (
