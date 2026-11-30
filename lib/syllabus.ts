@@ -1,0 +1,80 @@
+import rawSyllabus from "../data/syllabus.json";
+import rawManifest from "../data/manifest.json";
+
+export type Status = "lab" | "image" | "notseen" | "nonexam";
+export type Kind = "mesh" | "pin" | "group" | "none";
+export type Layer = "bone" | "ligament" | "muscle" | "artery" | "vein" | "nerve" | "fascia" | "attachment" | "region" | "other";
+
+export type Structure = {
+  id: string;
+  name: string;
+  aka?: string[];
+  labs: number[];
+  sec: string;
+  s?: Status;
+  kind: Kind;
+  members?: string[];
+  tip?: string;
+  confuse?: string[];
+  missing?: string;
+  approx?: string;
+};
+
+export type Vec3 = [number, number, number];
+export type Asset = { nodes?: string[]; pin?: Vec3; dir?: Vec3; node?: string; floating?: boolean };
+export type NodeInfo = { z: string; layer: Layer; side: string };
+export type Manifest = {
+  source: string;
+  nodes: Record<string, NodeInfo>;
+  structures: Record<string, Asset>;
+  unresolved: string[];
+};
+
+export const STRUCTURES = rawSyllabus as unknown as Structure[];
+export const MANIFEST = rawManifest as unknown as Manifest;
+export const LABS = [8, 9, 10];
+
+export const BY_ID: Record<string, Structure> = {};
+for (const s of STRUCTURES) {
+  BY_ID[s.id] = s;
+}
+
+export const STATUS_LABEL: Record<Status, string> = {
+  lab: "Examinable in lab",
+  image: "Identify on images",
+  notseen: "Will not be seen in lab",
+  nonexam: "Not examinable",
+};
+
+export function statusOf(s: Structure): Status {
+  return s.s ?? "lab";
+}
+
+export function hasAsset(s: Structure): boolean {
+  if (s.kind === "mesh" || s.kind === "pin") {
+    return MANIFEST.structures[s.id] !== undefined;
+  }
+  if (s.kind === "group") {
+    for (const member of s.members ?? []) {
+      if (hasAsset(BY_ID[member])) return true;
+    }
+  }
+  return false;
+}
+
+// Two list entries with the same key are the same physical thing in the model.
+export function assetKey(s: Structure): string {
+  const asset = MANIFEST.structures[s.id];
+  if (!asset) return "";
+  if (asset.nodes) return [...asset.nodes].sort().join(",");
+  return "pin:" + (asset.pin ?? []).join(",");
+}
+
+export function examinable(s: Structure): boolean {
+  const status = statusOf(s);
+  return hasAsset(s) && (status === "lab" || status === "image");
+}
+
+export function practicable(s: Structure): boolean {
+  return hasAsset(s) && statusOf(s) !== "nonexam";
+}
