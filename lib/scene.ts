@@ -360,7 +360,7 @@ export class AnatomyScene {
   }
 
   // Hide whatever currently forms the outside of the model, like reflecting the superficial layer.
-  peel(): number {
+  peel(keep: string[] = []): number {
     const centre = this.modelBox.getCenter(new THREE.Vector3());
     const size = this.modelBox.getSize(new THREE.Vector3());
     const probe = new THREE.OrthographicCamera(-size.x * 0.6, size.x * 0.6, size.y * 0.55, -size.y * 0.55, 0.01, 10);
@@ -379,6 +379,7 @@ export class AnatomyScene {
       for (const nodeId in counts) {
         const layer = this.nodes[nodeId].layer;
         if (layer !== "muscle" && layer !== "fascia") continue;
+        if (keep.includes(nodeId)) continue;
         // Only structures that are mostly uncovered from this side count as the outer layer.
         const exposed = counts[nodeId] / this.projectedPixels(this.nodes[nodeId].root, probe);
         if (counts[nodeId] >= 12 && exposed >= PEEL_EXPOSED_SHARE) outer.add(nodeId);

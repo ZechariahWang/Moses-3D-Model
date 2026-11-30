@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BY_ID, STRUCTURES, practicable, targetOf } from "../lib/syllabus";
 import { grade } from "../lib/grade";
 import { Stats, buildDeck, pickNext, recordAnswer } from "../lib/adaptive";
-import { ClickAction, Shared, StatusTag, StructureCard, Tools, inLabs, pickHitsTarget } from "./shared";
+import { ClickAction, Shared, StatusTag, StructureCard, Tools, inLabs, pickHitsTarget, targetNodes } from "./shared";
 
 export type QuizMode = "identify" | "locate" | "adaptive";
 type Question = { id: string; type: "identify" | "locate"; serial: number; place: number; of: number };
@@ -92,12 +92,17 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
 
   useEffect(() => {
     onPick((pick) => {
-      if (!pick || !question || outcome || question.type !== "locate") return;
+      if (!pick || !question || outcome) return;
+      const target = targetOf(BY_ID[question.id]);
+      if (question.type === "identify") {
+        if (action === "remove" && !targetNodes(target).includes(pick.nodeId)) scene.hideNodes([pick.nodeId]);
+        return;
+      }
       if (action === "remove") {
         scene.hideNodes([pick.nodeId]);
         return;
       }
-      const hit = pickHitsTarget(pick, targetOf(BY_ID[question.id]));
+      const hit = pickHitsTarget(pick, target);
       finish(hit, hit ? "" : "That was not it. The correct location is now marked.");
     });
     return () => onPick(null);
@@ -133,6 +138,7 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
       {missedToggle}
 
       {question.type === "identify" && !outcome && (
+        <>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -161,6 +167,8 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
             </p>
           )}
         </form>
+        <Tools scene={scene} action={action} setAction={setAction} keep={targetNodes(targetOf(s))} />
+        </>
       )}
 
       {question.type === "locate" && !outcome && (

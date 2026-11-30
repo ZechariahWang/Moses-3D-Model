@@ -103,7 +103,17 @@ export function StructureCard({ s, onJump }: { s: Structure; onJump?: (id: strin
   );
 }
 
-export function Tools({ scene, action, setAction }: { scene: AnatomyScene; action: ClickAction; setAction: (action: ClickAction) => void }) {
+// The model nodes a quiz question depends on: the structure itself and whatever its pins sit on.
+export function targetNodes(target: Target): string[] {
+  const ids = [...target.nodes];
+  for (const pin of target.pins) {
+    if (pin.node) ids.push(pin.node);
+    for (const id of pin.keep ?? []) ids.push(id);
+  }
+  return ids;
+}
+
+export function Tools({ scene, action, setAction, keep }: { scene: AnatomyScene; action: ClickAction; setAction: (action: ClickAction) => void; keep?: string[] }) {
   const [, setVersion] = useState(0);
   const refresh = () => setVersion((v) => v + 1);
   return (
@@ -122,7 +132,7 @@ export function Tools({ scene, action, setAction }: { scene: AnatomyScene; actio
         <button
           className="btn"
           onClick={() => {
-            scene.peel();
+            scene.peel(keep);
             refresh();
           }}
         >
