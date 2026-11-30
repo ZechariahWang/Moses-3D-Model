@@ -5,6 +5,7 @@ Run headless:
       --python scripts/export_zanatomy.py -- data/syllabus.json public/models/anatomy.glb data/manifest.json
 """
 import json
+import os
 import re
 import sys
 
@@ -12,6 +13,9 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import derived_pins  # noqa: E402
 
 REGION_KEYS = [
     "lower limb", "pelvi", "abdom", "hip bone", "femur", "tibia", "fibula", "foot", "sacr",
@@ -189,6 +193,7 @@ def main():
     structure_nodes = {}
     pin_sources = {}
     pin_items = {}
+    derived_items = {}
 
     for obj in bpy.data.objects:
         if is_context(obj):
@@ -206,7 +211,9 @@ def main():
             for name in names:
                 if name not in export_names:
                     export_names.append(name)
-        if item["kind"] == "pin":
+        if item["kind"] == "pin" and "derive" in item:
+            derived_items[item["id"]] = item
+        elif item["kind"] == "pin":
             pin_sources[item["id"]] = item["z"]
             pin_items[item["id"]] = item
 
@@ -227,6 +234,8 @@ def main():
                 if label is not None:
                     eval_objects.append(label)
                     eval_objects.append(line)
+    for name in derived_pins.NEEDED:
+        eval_objects.append(objects[name])
     for obj in eval_objects:
         if obj.name not in source_col.objects:
             source_col.objects.link(obj)
@@ -376,6 +385,23 @@ def main():
         }
         pin_report.append((round(moved * 1000, 1), round(nearest_distance * 1000, 1), item_id, nodes[node_id]["z"]))
 
+    derived = derived_pins.compute(objects, depsgraph)
+    derived_report = []
+    for item_id in derived_items:
+        rule = derived_items[item_id]["derive"]
+        if rule not in derived or derived[rule]["on"] not in node_ids:
+            unresolved.append(item_id + ": derived rule " + rule)
+            continue
+        found = derived[rule]
+        structures[item_id] = {
+            "pin": to_gltf(found["anchor"]),
+            "dir": to_gltf(found["direction"]),
+            "node": node_ids[found["on"]],
+            "movedMm": 0.0,
+            "floating": found["floating"],
+        }
+        derived_report.append((item_id, to_gltf(found["anchor"]), found["on"]))
+
     for obj in bpy.context.selected_objects:
         obj.select_set(False)
     for obj in out_col.objects:
@@ -408,6 +434,9 @@ def main():
     print("UNRESOLVED:", unresolved)
     print("EMPTY:", skipped_empty)
     print("MATERIALS:", sorted(material_names))
+    print("DERIVED PINS (model axes: left, up, anterior):")
+    for item_id, position, on in derived_report:
+        print("  ", item_id, position, "on", on)
     pin_report.sort(reverse=True)
     print("PINS (mm moved by snapping, mm to nearest bone vertex before snapping):")
     for moved, gap, item_id, bone in pin_report:

@@ -604,6 +604,14 @@ export class AnatomyScene {
       this.placeCamera(sphere.center, direction, Math.max(sphere.radius, 0.1));
       const bones = Object.keys(this.nodes).filter((id) => this.nodes[id].layer === "bone");
       this.spotlight = new Set(bones);
+      // Some pins sit on a muscle or nerve rather than on bone; keep that structure solid too.
+      for (const pin of target.pins) {
+        if (pin.node && this.nodes[pin.node]) {
+          this.spotlight.add(pin.node);
+          this.layerVisible[this.nodes[pin.node].layer] = true;
+          this.hidden.delete(pin.node);
+        }
+      }
     }
     this.setPins(target.pins.map((pin) => ({ ...pin, label })));
     this.applyState();

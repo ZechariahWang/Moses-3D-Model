@@ -121,6 +121,30 @@ const RELATIONS: Relation[] = [
   ["metatarsophalangeal-joints", "anterior", "tarsometatarsal-joints"],
   ["interphalangeal-joints", "anterior", "metatarsophalangeal-joints"],
   ["tarsometatarsal-joints", "anterior", "talocrural-joint"],
+  // Pins placed by rule on other models
+  ["xiphisternal-joint", "above", "tendinous-intersections"],
+  ["manubriosternal-joint", "above", "xiphisternal-joint"],
+  ["tendinous-intersections", "medial", "linea-semilunaris"],
+  ["tendinous-intersections", "above", "pubic-crest"],
+  ["external-oblique-aponeurosis", "anterior", "internal-oblique-aponeurosis"],
+  ["internal-oblique-aponeurosis", "anterior", "transversus-abdominis-aponeurosis"],
+  ["anterior-rectus-sheath", "anterior", "posterior-rectus-sheath"],
+  ["lumbosacral-trunk", "above", "sacral-anterior-rami"],
+  ["sacral-anterior-rami", "above", "ischial-spine"],
+  ["sacral-promontory", "above", "sacral-anterior-rami"],
+  ["urogenital-hiatus", "anterior", "rectal-hiatus"],
+  ["pubic-crest", "anterior", "urogenital-hiatus"],
+  ["ischial-spine", "above", "rectal-hiatus"],
+  ["quadriceps-tendon", "above", "patella-base"],
+  ["pubic-tubercle", "above", "saphenous-opening"],
+  ["pubic-tubercle", "medial", "saphenous-opening"],
+  ["saphenous-opening", "above", "adductor-hiatus"],
+  ["adductor-hiatus", "above", "adductor-tubercle"],
+  ["linea-aspera", "above", "adductor-hiatus"],
+  ["adductor-magnus-adductor-part", "above", "adductor-magnus-hamstring-part"],
+  ["adductor-magnus-hamstring-part", "above", "adductor-tubercle"],
+  ["obturator-canal", "above", "obturator-foramen"],
+  ["superior-pubic-ramus", "above", "obturator-canal"],
   // Trunk
   ["superior-thoracic-aperture", "above", "manubriosternal-joint"],
   ["manubriosternal-joint", "above", "inferior-thoracic-aperture"],
@@ -238,7 +262,7 @@ describe("landmark positions", () => {
     const wrong: string[] = [];
     for (const s of STRUCTURES) {
       const expected = EXPECTED_BONE[s.sec];
-      if (s.kind !== "pin" || !expected || s.id === "patellar-ligament") continue;
+      if (s.kind !== "pin" || !expected || s.derive !== undefined) continue;
       if (boneOf(s.id) !== expected) wrong.push(s.id + " is on " + boneOf(s.id) + ", expected " + expected);
     }
     for (const [id, bone] of [

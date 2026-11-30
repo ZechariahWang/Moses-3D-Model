@@ -18,6 +18,7 @@ export type Structure = {
   confuse?: string[];
   missing?: string;
   approx?: string;
+  derive?: string;
   img?: { src: string; caption: string }[];
 };
 
