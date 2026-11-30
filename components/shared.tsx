@@ -45,6 +45,7 @@ export function pickHitsTarget(pick: Pick, target: Target): boolean {
 export function StatusTag({ s }: { s: Structure }) {
   const status = statusOf(s);
   if (!hasAsset(s)) return <span className="tag gap">No model</span>;
+  if (s.quiz === false) return <span className="tag notseen">Explore only</span>;
   if (status === "lab") return null;
   return <span className={"tag " + status}>{STATUS_LABEL[status]}</span>;
 }

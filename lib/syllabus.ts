@@ -19,6 +19,7 @@ export type Structure = {
   missing?: string;
   approx?: string;
   derive?: string;
+  quiz?: boolean;
   img?: { src: string; caption: string }[];
 };
 
@@ -74,11 +75,11 @@ export function assetKey(s: Structure): string {
 
 export function examinable(s: Structure): boolean {
   const status = statusOf(s);
-  return hasAsset(s) && (status === "lab" || status === "image");
+  return hasAsset(s) && s.quiz !== false && (status === "lab" || status === "image");
 }
 
 export function practicable(s: Structure): boolean {
-  return hasAsset(s) && statusOf(s) !== "nonexam";
+  return hasAsset(s) && s.quiz !== false && statusOf(s) !== "nonexam";
 }
 
 export type TargetPin = { pos: Vec3; dir: Vec3; label: string; node?: string; keep?: string[]; floating: boolean };

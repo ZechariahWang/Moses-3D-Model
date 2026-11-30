@@ -159,6 +159,18 @@ const RELATIONS: Relation[] = [
   ["asis", "above", "femoral-sheath"],
   ["femoral-sheath", "above", "saphenous-opening"],
   ["femoral-sheath", "anterior", "femoral-head"],
+  // The last four
+  ["femoral-sheath", "above", "nerve-to-vastus-medialis"],
+  ["nerve-to-vastus-medialis", "above", "adductor-hiatus"],
+  ["external-oblique-aponeurosis", "anterior", "internal-oblique-anterior-lamina"],
+  ["internal-oblique-anterior-lamina", "anterior", "internal-oblique-posterior-lamina"],
+  ["internal-oblique-posterior-lamina", "anterior", "transversus-abdominis-aponeurosis"],
+  ["piis", "above", "inferior-gluteal-nerve"],
+  ["inferior-gluteal-nerve", "above", "ischial-tuberosity"],
+  ["acetabulum", "anterior", "inferior-gluteal-nerve"],
+  ["tibiofemoral-joint", "above", "lateral-sural-nerve"],
+  ["lateral-sural-nerve", "above", "lateral-malleolus"],
+  ["tibial-tuberosity", "anterior", "lateral-sural-nerve"],
   // Trunk
   ["superior-thoracic-aperture", "above", "manubriosternal-joint"],
   ["manubriosternal-joint", "above", "inferior-thoracic-aperture"],

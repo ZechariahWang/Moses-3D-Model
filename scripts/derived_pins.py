@@ -41,6 +41,13 @@ NEEDED = [
     "Great saphenous vein.r",
     "Femoral artery.r",
     "Femoral vein.r",
+    "Femoral nerve.r",
+    "Saphenous nerve.r",
+    "Vastus medialis muscle.r",
+    "Inferior gluteal artery.r",
+    "Piriformis muscle.r",
+    "Sural communicating branch of common fibular nerve.r",
+    "Common fibular nerve.r",
     "Adductor magnus.r",
     "Obturator nerve.r",
     "Obturator membrane.r",
@@ -187,6 +194,22 @@ def compute(objects, depsgraph):
     if io_hit is not None:
         pins["internal_oblique_aponeurosis"] = pin(io_hit, ANTERIOR, "Internal abdominal oblique muscle.r", False)
 
+    # The internal oblique model splits into a sheet in front of rectus and a sheet behind it.
+    io_bvh = bvh_of(io_verts, io_faces)
+    rectus_back = None
+    if rectus_front is not None:
+        rectus_back = rectus_bvh.ray_cast(rectus_front + POSTERIOR * 0.0005, POSTERIOR)[0]
+    start = front_origin.copy()
+    for attempt in range(8):
+        hit = io_bvh.ray_cast(start, POSTERIOR)[0]
+        if hit is None or rectus_front is None or rectus_back is None:
+            break
+        if hit.y < rectus_front.y and "internal_oblique_anterior_lamina" not in pins:
+            pins["internal_oblique_anterior_lamina"] = pin(hit, ANTERIOR, "Internal abdominal oblique muscle.r", False)
+        if hit.y > rectus_back.y and "internal_oblique_posterior_lamina" not in pins:
+            pins["internal_oblique_posterior_lamina"] = pin(hit, ANTERIOR, "Internal abdominal oblique muscle.r", False)
+        start = hit + POSTERIOR * 0.0005
+
     # Behind rectus, above the arcuate line, the transversus aponeurosis forms the posterior sheath.
     ta_verts, ta_faces = mesh_data(objects["Transversus abdominis muscle.r"], depsgraph)
     ta_hit = bvh_of(ta_verts, ta_faces).ray_cast(front_origin, POSTERIOR)[0]
@@ -309,6 +332,45 @@ def compute(objects, depsgraph):
     vein = densify(spline_points(objects["Femoral vein.r"], 0), 20)
     beside = nearest_vertex(vein, artery[index])
     pins["femoral_sheath"] = pin((artery[index] + beside) / 2, ANTERIOR, "Femoral artery.r", True, ["Femoral vein.r"])
+
+    # ---- nerve to vastus medialis: the femoral nerve model's long branch into that muscle
+    femoral_nerve = objects["Femoral nerve.r"]
+    nerve_verts, nerve_faces = mesh_data(femoral_nerve, depsgraph)
+    long_branch = densify(spline_points(femoral_nerve, 0), 20)
+    medialis_verts, medialis_faces = mesh_data(objects["Vastus medialis muscle.r"], depsgraph)
+    ends_in_muscle = bvh_of(medialis_verts, medialis_faces).find_nearest(long_branch[len(long_branch) - 1])[3] < 0.005
+    saphenous_start = spline_points(objects["Saphenous nerve.r"], 0)[0]
+    below_branching = []
+    for point in long_branch:
+        if point.z < saphenous_start.z - 0.02:
+            below_branching.append(point)
+    if ends_in_muscle and len(below_branching) > 0:
+        along = below_branching[(len(below_branching) * 6) // 10]
+        medial_front = Vector((0.5, -0.85, 0.0))
+        pins["nerve_to_vastus_medialis"] = pin(nearest_vertex(nerve_verts, along), medial_front, "Femoral nerve.r", False, ["Vastus medialis muscle.r"])
+
+    # ---- inferior gluteal nerve: leaves below piriformis with the inferior gluteal artery
+    gluteal_artery = densify(spline_points(objects["Inferior gluteal artery.r"], 0), 20)
+    piriformis_verts, piriformis_faces = mesh_data(objects["Piriformis muscle.r"], depsgraph)
+    piriformis_low, piriformis_high = bounds(piriformis_verts, 2)
+    exit_point = gluteal_artery[len(gluteal_artery) - 1]
+    for point in gluteal_artery:
+        if point.z <= piriformis_low + 0.005:
+            exit_point = point
+            break
+    companions = ["Piriformis muscle.r", "Sciatic nerve.r"]
+    pins["inferior_gluteal_nerve"] = pin(exit_point, POSTERIOR, "Inferior gluteal artery.r", True, companions)
+
+    # ---- lateral sural cutaneous nerve: leaves the common fibular nerve with the communicating branch
+    communicating = densify(spline_points(objects["Sural communicating branch of common fibular nerve.r"], 0), 20)
+    travelled = 0.0
+    index = 0
+    while index < len(communicating) - 1 and travelled < 0.005:
+        travelled = travelled + (communicating[index + 1] - communicating[index]).length
+        index = index + 1
+    back_lateral = Vector((-0.6, 0.8, 0.0))
+    stem = "Sural communicating branch of common fibular nerve.r"
+    pins["lateral_sural_nerve"] = pin(communicating[index], back_lateral, stem, True, ["Common fibular nerve.r"])
 
     # ---- the two parts of adductor magnus -----------------------------------
     magnus_verts, magnus_faces = mesh_data(objects["Adductor magnus.r"], depsgraph)
