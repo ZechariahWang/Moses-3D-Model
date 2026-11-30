@@ -82,6 +82,23 @@ export function pickNext(candidates: string[], stats: Stats, rand: () => number,
   return pool[pool.length - 1];
 }
 
+export function isMissed(stat: Stat | undefined): boolean {
+  return stat !== undefined && stat.wrong > 0 && stat.streak < MASTERY_STREAK;
+}
+
+// One round of questions: every candidate once, shuffled, not opening with the one just asked.
+export function buildDeck(candidates: string[], stats: Stats, missedOnly: boolean, rand: () => number, avoid?: string): string[] {
+  let pool = candidates;
+  if (missedOnly) pool = candidates.filter((id) => isMissed(stats[id]));
+  const deck = shuffle(pool, rand);
+  const last = deck.length - 1;
+  if (last > 0 && deck[0] === avoid) {
+    deck[0] = deck[last];
+    deck[last] = avoid;
+  }
+  return deck;
+}
+
 export function shuffle<T>(items: T[], rand: () => number): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {

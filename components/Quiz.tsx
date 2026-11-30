@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BY_ID, STRUCTURES, practicable, targetOf } from "../lib/syllabus";
 import { grade } from "../lib/grade";
-import { pickNext } from "../lib/adaptive";
+import { Stats, buildDeck, pickNext, recordAnswer } from "../lib/adaptive";
 import { ClickAction, Shared, StatusTag, StructureCard, Tools, inLabs, pickHitsTarget } from "./shared";
 
 export type QuizMode = "identify" | "locate" | "adaptive";
-type Question = { id: string; type: "identify" | "locate"; serial: number };
+type Question = { id: string; type: "identify" | "locate"; serial: number; place: number; of: number };
 type Outcome = { correct: boolean; note: string };
 
 const IDENTIFY_SHARE = 0.65;
@@ -20,25 +20,32 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
   const [hint, setHint] = useState(false);
   const [action, setAction] = useState<ClickAction>("select");
   const [session, setSession] = useState({ right: 0, total: 0 });
+  const [missedOnly, setMissedOnly] = useState(false);
+  const deckRef = useRef<{ cards: string[]; size: number }>({ cards: [], size: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const statsRef = useRef(progress.stats);
   statsRef.current = progress.stats;
 
-  function nextQuestion(previous: Question | null) {
-    if (pool.length === 0) {
+  function nextQuestion(previous: Question | null, stats: Stats) {
+    let id: string | undefined;
+    const deck = deckRef.current;
+    if (mode === "adaptive") {
+      if (pool.length > 0) id = pickNext(pool, stats, Math.random, previous?.id);
+    } else {
+      if (deck.cards.length === 0) {
+        deck.cards = buildDeck(pool, stats, missedOnly, Math.random, previous?.id);
+        deck.size = deck.cards.length;
+      }
+      id = deck.cards.shift();
+    }
+    if (id === undefined) {
+      scene.clearMarks();
       setQuestion(null);
       return;
     }
-    let id: string;
-    if (mode === "adaptive") {
-      id = pickNext(pool, statsRef.current, Math.random, previous?.id);
-    } else {
-      const choices = pool.length > 1 ? pool.filter((candidate) => candidate !== previous?.id) : pool;
-      id = choices[Math.floor(Math.random() * choices.length)];
-    }
     let type: "identify" | "locate" = mode === "locate" ? "locate" : "identify";
     if (mode === "adaptive" && Math.random() > IDENTIFY_SHARE) type = "locate";
-    setQuestion({ id, type, serial: (previous?.serial ?? 0) + 1 });
+    setQuestion({ id, type, serial: (previous?.serial ?? 0) + 1, place: deck.size - deck.cards.length, of: deck.size });
     setOutcome(null);
     setAnswer("");
     setHint(false);
@@ -46,11 +53,12 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
   }
 
   useEffect(() => {
-    nextQuestion(null);
+    deckRef.current = { cards: [], size: 0 };
+    nextQuestion(null, statsRef.current);
     return () => scene.clearMarks();
-    // A new pool or mode starts a fresh run of questions.
+    // A new pool, mode or filter starts a fresh round of questions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pool, mode]);
+  }, [pool, mode, missedOnly]);
 
   useEffect(() => {
     if (!question) return;
@@ -77,7 +85,9 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
     if (!question || !outcome) return;
     record(question.id, outcome.correct);
     setSession((old) => ({ right: old.right + (outcome.correct ? 1 : 0), total: old.total + 1 }));
-    nextQuestion(question);
+    // The recorded answer reaches the progress prop a render later, and the next round needs it at once.
+    const stats = recordAnswer(statsRef.current, question.id, outcome.correct, Date.now());
+    nextQuestion(question, stats);
   }
 
   useEffect(() => {
@@ -94,19 +104,33 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
   });
 
   if (pool.length === 0) return <p className="muted">Choose at least one lab above to get questions.</p>;
-  if (!question) return null;
+  const missedToggle = mode !== "adaptive" && (
+    <label className="small" style={{ display: "block", margin: "6px 0" }}>
+      <input type="checkbox" checked={missedOnly} onChange={(event) => setMissedOnly(event.target.checked)} /> Missed only
+    </label>
+  );
+  if (!question) {
+    if (!missedOnly) return null;
+    return (
+      <div>
+        {missedToggle}
+        <p className="muted">No missed structures left in these labs.</p>
+      </div>
+    );
+  }
   const s = BY_ID[question.id];
 
   return (
     <div>
       <div className="row spread">
         <span className="small muted">
-          {mode === "adaptive" ? "Weighted toward your misses and look-alikes" : "Practice, no time limit"}
+          {mode === "adaptive" ? "Weighted toward your misses and look-alikes" : question.place + " of " + question.of + " this round"}
         </span>
         <span className="small muted">
-          {session.right} of {session.total} this session
+          {session.right} of {session.total} right this session
         </span>
       </div>
+      {missedToggle}
 
       {question.type === "identify" && !outcome && (
         <form

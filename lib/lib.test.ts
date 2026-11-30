@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BY_ID, MANIFEST, STRUCTURES, hasAsset } from "./syllabus";
 import { grade } from "./grade";
-import { emptyStat, mastery, pickNext, recordAnswer, Stats } from "./adaptive";
+import { buildDeck, emptyStat, mastery, pickNext, recordAnswer, Stats } from "./adaptive";
 import { summarize } from "./progress";
 
 describe("audit: syllabus against exported assets", () => {
@@ -121,6 +121,33 @@ describe("adaptive practice", () => {
     for (let i = 0; i < 50; i++) {
       expect(pickNext(ids, {}, rand, "soleus")).not.toBe("soleus");
     }
+  });
+
+  it("deals every structure once per round, in a shuffled order", () => {
+    const deck = buildDeck(ids, {}, false, seeded());
+    expect([...deck].sort()).toEqual([...ids].sort());
+    const orders = new Set<string>();
+    const rand = seeded();
+    for (let i = 0; i < 20; i++) orders.add(buildDeck(ids, {}, false, rand).join());
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it("does not open a new round with the structure just asked", () => {
+    const rand = seeded();
+    for (let i = 0; i < 50; i++) {
+      expect(buildDeck(ids, {}, false, rand, "soleus")[0]).not.toBe("soleus");
+    }
+  });
+
+  it("narrows the deck to missed structures until they are mastered again", () => {
+    let stats: Stats = recordAnswer({}, "gracilis", false, 1);
+    stats = recordAnswer(stats, "sartorius", true, 2);
+    stats = recordAnswer(stats, "soleus", false, 3);
+    stats = recordAnswer(stats, "soleus", true, 4);
+    expect(buildDeck(ids, stats, true, seeded()).sort()).toEqual(["gracilis", "soleus"]);
+    stats = recordAnswer(stats, "soleus", true, 5);
+    stats = recordAnswer(stats, "soleus", true, 6);
+    expect(buildDeck(ids, stats, true, seeded())).toEqual(["gracilis"]);
   });
 
   it("only counts a structure as mastered after repeated correct answers", () => {

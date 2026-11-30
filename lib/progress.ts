@@ -1,5 +1,5 @@
 import { LABS, STRUCTURES, practicable } from "./syllabus";
-import { Stats, confusables, mastery } from "./adaptive";
+import { Stats, confusables, isMissed, mastery } from "./adaptive";
 
 export type ExamResult = {
   date: number;
@@ -69,7 +69,7 @@ export function summarize(stats: Stats): Summary {
       }
       if (done) summary.mastered += 1;
     }
-    if (stat && stat.wrong > 0 && !done) {
+    if (stat && isMissed(stat)) {
       weak.push({ id: s.id, score: stat.wrong - stat.right, last: stat.last });
       for (const other of confusables(s.id)) {
         const otherStat = stats[other];
