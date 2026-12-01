@@ -117,7 +117,7 @@ export default function Explore({ scene, progress, labs, onPick }: Shared) {
         <p className="muted">Drag to rotate, scroll to zoom, right-drag to pan. Click a structure or pick one from the list.</p>
       )}
 
-      <Tools scene={scene} action={action} setAction={setAction} />
+      <Tools scene={scene} action={action} setAction={setAction} open />
 
       <input className="field search" type="search" placeholder="Search structures" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search structures" />
 

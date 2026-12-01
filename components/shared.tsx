@@ -113,11 +113,11 @@ export function targetNodes(target: Target): string[] {
   return ids;
 }
 
-export function Tools({ scene, action, setAction, keep }: { scene: AnatomyScene; action: ClickAction; setAction: (action: ClickAction) => void; keep?: string[] }) {
+export function Tools({ scene, action, setAction, keep, open }: { scene: AnatomyScene; action: ClickAction; setAction: (action: ClickAction) => void; keep?: string[]; open?: boolean }) {
   const [, setVersion] = useState(0);
   const refresh = () => setVersion((v) => v + 1);
   return (
-    <details>
+    <details open={open}>
       <summary>Layers and dissection</summary>
       <div className="row" style={{ margin: "8px 0" }}>
         <span className="small muted">A click on the model will</span>
