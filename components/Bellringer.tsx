@@ -12,7 +12,7 @@ type Marked = { id: string; answer: string; result: GradeResult };
 const STATION_COUNTS = [10, 25, 40];
 const STATION_SECONDS = [45, 60, 90];
 
-export default function Bellringer({ scene, labs, record, addExam, onPick }: Shared) {
+export default function Bellringer({ scene, side, labs, record, addExam, onPick }: Shared) {
   const pool = useMemo(() => STRUCTURES.filter((s) => examinable(s) && inLabs(s, labs)).map((s) => s.id), [labs]);
   const [phase, setPhase] = useState<Phase>("setup");
   const [count, setCount] = useState(25);
@@ -88,7 +88,7 @@ export default function Bellringer({ scene, labs, record, addExam, onPick }: Sha
     return () => window.clearInterval(timer);
     // advance reads the latest answer through refs, so only the station drives this effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, index, stations]);
+  }, [phase, index, stations, side]);
 
   if (phase === "setup") {
     return (

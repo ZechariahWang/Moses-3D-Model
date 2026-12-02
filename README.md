@@ -18,6 +18,7 @@ Then open http://localhost:3000. `npm test` runs the checks, `npm run lint` type
 - Locate: given a name, click it on the model.
 - Adaptive: weighted toward structures you miss and their look-alikes.
 - Bellringer: timed stations, random angles, no hints, scored at the end.
+- Right / Left: every mode runs on either limb. The left limb is the right one mirrored across the midline; the aorta and diaphragm stay put.
 - Progress: mastery and accuracy per lab, exam scores, review list, full checklist, model audit. Saved in this browser only.
 
 ## Where the anatomy comes from

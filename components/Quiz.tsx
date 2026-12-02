@@ -20,7 +20,7 @@ const TISSUES: { tissue: Tissue | null; label: string }[] = [
   { tissue: "ligament", label: "Ligaments" },
 ];
 
-export default function Quiz({ mode, scene, progress, labs, record, onPick }: Shared & { mode: QuizMode }) {
+export default function Quiz({ mode, scene, side, progress, labs, record, onPick }: Shared & { mode: QuizMode }) {
   const [chosenTissue, setChosenTissue] = useState<Tissue | null>(null);
   const tissue = mode === "identify" ? chosenTissue : null;
   const pool = useMemo(() => {
@@ -89,7 +89,7 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
       scene.resetDissection();
       scene.home(true);
     }
-  }, [question, scene]);
+  }, [question, scene, side]);
 
   function finish(correct: boolean, note: string) {
     if (!question) return;

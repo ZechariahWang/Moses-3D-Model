@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnatomyScene, Pick } from "../lib/scene";
+import { AnatomyScene, Pick, Side } from "../lib/scene";
 import { LABS } from "../lib/syllabus";
 import { recordAnswer } from "../lib/adaptive";
 import { ExamResult, Progress, loadProgress, saveProgress } from "../lib/progress";
@@ -22,6 +22,11 @@ const MODES: { id: Mode; label: string }[] = [
   { id: "progress", label: "Progress" },
 ];
 
+const SIDES: { id: Side; label: string }[] = [
+  { id: "right", label: "Right" },
+  { id: "left", label: "Left" },
+];
+
 const CLICK_SLOP_PX = 5;
 
 export default function Page() {
@@ -33,6 +38,7 @@ export default function Page() {
   const [failed, setFailed] = useState("");
   const [mode, setMode] = useState<Mode>("explore");
   const [labs, setLabs] = useState<number[]>(LABS);
+  const [side, setSide] = useState<Side>("right");
   const [progress, setProgress] = useState<Progress>({ stats: {}, exams: [] });
 
   useEffect(() => {
@@ -77,7 +83,7 @@ export default function Page() {
     setLabs((old) => (old.includes(lab) ? old.filter((value) => value !== lab) : [...old, lab].sort((a, b) => a - b)));
   }
 
-  const shared: Shared | null = scene ? { scene, progress, labs, record, addExam, onPick } : null;
+  const shared: Shared | null = scene ? { scene, side, progress, labs, record, addExam, onPick } : null;
 
   return (
     <main className="app">
@@ -85,6 +91,23 @@ export default function Page() {
         <header className="sheet-head">
           <div className="row spread">
             <h1>KNES 259 bellringer prep</h1>
+            <div className="row" role="group" aria-label="Side of the body">
+              {SIDES.map((item) => (
+                <button
+                  key={item.id}
+                  className="chip small"
+                  aria-pressed={side === item.id}
+                  disabled={!scene}
+                  onClick={() => {
+                    // The scene flips before the render, so the open question is redrawn on the new side.
+                    scene?.setSide(item.id);
+                    setSide(item.id);
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
             <div className="row" role="group" aria-label="Labs included">
               {LABS.map((lab) => (
                 <button key={lab} className="chip small" aria-pressed={labs.includes(lab)} onClick={() => toggleLab(lab)}>
@@ -142,7 +165,7 @@ export default function Page() {
           </div>
         )}
         <div className="stage-note">
-          Right lower limb with pelvis and trunk wall. Models: Z-Anatomy, CC BY-SA 4.0, based on BodyParts3D (DBCLS, CC BY-SA 2.1 Japan).
+          {side === "left" ? "Left" : "Right"} lower limb with pelvis and trunk wall. Models: Z-Anatomy, CC BY-SA 4.0, based on BodyParts3D (DBCLS, CC BY-SA 2.1 Japan).
         </div>
       </div>
     </main>

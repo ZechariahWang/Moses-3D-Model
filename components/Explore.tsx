@@ -5,7 +5,7 @@ import { BY_ID, LABS, MANIFEST, STRUCTURES, Structure, hasAsset, structureForNod
 import { mastery } from "../lib/adaptive";
 import { ClickAction, Shared, StatusTag, StructureCard, Tools } from "./shared";
 
-export default function Explore({ scene, progress, labs, onPick }: Shared) {
+export default function Explore({ scene, side, progress, labs, onPick }: Shared) {
   const [selected, setSelected] = useState<string | null>(null);
   const [extraName, setExtraName] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -51,6 +51,11 @@ export default function Explore({ scene, progress, labs, onPick }: Shared) {
   useEffect(() => {
     return () => scene.clearMarks();
   }, [scene]);
+
+  useEffect(() => {
+    setSelected(null);
+    setExtraName(null);
+  }, [side]);
 
   const groups = useMemo(() => {
     const words = query.toLowerCase().trim();

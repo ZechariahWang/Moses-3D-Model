@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { AnatomyScene, LAYERS, LAYER_LABEL, Pick } from "../lib/scene";
+import { AnatomyScene, LAYERS, LAYER_LABEL, Pick, Side } from "../lib/scene";
 import { BY_ID, STATUS_LABEL, Structure, Target, hasAsset, statusOf } from "../lib/syllabus";
 import { ExamResult, Progress } from "../lib/progress";
 import { confusables } from "../lib/adaptive";
 
 export type Shared = {
   scene: AnatomyScene;
+  side: Side;
   progress: Progress;
   labs: number[];
   record: (id: string, correct: boolean) => void;

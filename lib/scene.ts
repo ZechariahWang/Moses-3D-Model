@@ -36,6 +36,10 @@ const PIN_COLOR = 0xf2c230;
 const ID_SIZE = 256;
 const THIN_LAYERS = ["nerve", "artery", "vein"];
 const PEEL_EXPOSED_SHARE = 0.3;
+// Organs with no left twin: they stay where they are when the model is mirrored into a left limb.
+const UNPAIRED = ["Abdominal aorta", "Diaphragm"];
+
+export type Side = "right" | "left";
 
 export type PinSpec = { pos: Vec3; dir: Vec3; label: string; node?: string; keep?: string[] };
 export type Pick = { nodeId: string; point: THREE.Vector3 | null };
@@ -73,6 +77,9 @@ export class AnatomyScene {
   private frame = 0;
   private disposed = false;
   private modelBox = new THREE.Box3();
+  private model = new THREE.Group();
+  private mirror = 1;
+  private unpaired: { root: THREE.Object3D; world: THREE.Matrix4 }[] = [];
   private flight: { fromPos: THREE.Vector3; toPos: THREE.Vector3; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; start: number } | null = null;
 
   private layerVisible: Record<string, boolean> = {};
@@ -152,9 +159,11 @@ export class AnatomyScene {
         entry.meshes.push(mesh);
       });
       this.nodes[object.name] = entry;
+      if (UNPAIRED.includes(info.z)) this.unpaired.push({ root: object, world: object.matrixWorld.clone() });
     });
-    this.scene.add(gltf.scene);
-    this.modelBox.setFromObject(gltf.scene);
+    this.model.add(gltf.scene);
+    this.scene.add(this.model);
+    this.applySide();
     this.applyState();
     this.home(false);
   }
@@ -171,6 +180,47 @@ export class AnatomyScene {
       material.color.offsetHSL(hashJitter(zName) * 0.03, 0, hashJitter(zName + "x") * 0.1);
     }
     return material;
+  }
+
+  // ---- side --------------------------------------------------------------
+
+  // The left limb is the right limb mirrored across the midline.
+  private applySide(): void {
+    this.model.scale.x = this.mirror;
+    for (const part of this.unpaired) {
+      part.root.matrixAutoUpdate = this.mirror === 1;
+    }
+    this.model.updateMatrixWorld(true);
+    if (this.mirror === -1) {
+      for (const part of this.unpaired) {
+        const parent = part.root.parent as THREE.Object3D;
+        part.root.matrix.copy(parent.matrixWorld).invert().multiply(part.world);
+      }
+      this.model.updateMatrixWorld(true);
+    }
+    this.modelBox.setFromObject(this.model);
+  }
+
+  setSide(side: Side): void {
+    const mirror = side === "left" ? -1 : 1;
+    if (mirror === this.mirror) return;
+    this.mirror = mirror;
+    this.applySide();
+    this.clearMarks();
+    this.home(true);
+  }
+
+  private flip(v: Vec3): Vec3 {
+    return [v[0] * this.mirror, v[1], v[2]];
+  }
+
+  // Targets arrive in right-limb coordinates; the pins move with the model when it is mirrored.
+  private worldTarget(target: Target): Target {
+    const pins: PinSpec[] = [];
+    for (const pin of target.pins) {
+      pins.push({ ...pin, pos: this.flip(pin.pos), dir: this.flip(pin.dir) });
+    }
+    return { nodes: target.nodes, pins };
   }
 
   // ---- visibility state -------------------------------------------------
@@ -356,7 +406,11 @@ export class AnatomyScene {
     if (!best) return null;
     this.raycaster.setFromCamera(new THREE.Vector2(u * 2 - 1, v * 2 - 1), this.camera);
     const hits = this.raycaster.intersectObject(this.nodes[best].root, true);
-    return { nodeId: best, point: hits.length > 0 ? hits[0].point : null };
+    if (hits.length === 0) return { nodeId: best, point: null };
+    // Report the point in right-limb coordinates, the ones the syllabus pins use.
+    const point = hits[0].point;
+    point.x = point.x * this.mirror;
+    return { nodeId: best, point };
   }
 
   // Hide whatever currently forms the outside of the model, like reflecting the superficial layer.
@@ -530,7 +584,8 @@ export class AnatomyScene {
   }
 
   // Frame a quiz target: choose an angle, dissect down to it, and pin it.
-  present(target: Target, options: PresentOptions): void {
+  present(rightTarget: Target, options: PresentOptions): void {
+    const target = this.worldTarget(rightTarget);
     const startPos = this.camera.position.clone();
     const startTarget = this.controls.target.clone();
     this.clearMarks();
@@ -584,7 +639,8 @@ export class AnatomyScene {
   }
 
   // Explore view: keep everything in place but fade what is not selected.
-  showcase(target: Target, label: string): void {
+  showcase(rightTarget: Target, label: string): void {
+    const target = this.worldTarget(rightTarget);
     const startPos = this.camera.position.clone();
     const startTarget = this.controls.target.clone();
     this.clearMarks();
@@ -623,7 +679,8 @@ export class AnatomyScene {
     this.flyFrom(startPos, startTarget);
   }
 
-  markCorrect(target: Target): void {
+  markCorrect(rightTarget: Target): void {
+    const target = this.worldTarget(rightTarget);
     this.setTint(target.nodes, "correct");
     if (target.pins.length > 0 && this.pinGroup.children.length === 0) {
       this.setPins(target.pins.map((pin) => ({ ...pin, label: "" })));
