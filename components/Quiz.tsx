@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BY_ID, STRUCTURES, practicable, targetOf } from "../lib/syllabus";
+import { BY_ID, STRUCTURES, Tissue, practicable, targetOf, tissueOf } from "../lib/syllabus";
 import { grade } from "../lib/grade";
 import { Stats, buildDeck, pickNext, recordAnswer } from "../lib/adaptive";
 import { ClickAction, Shared, StatusTag, StructureCard, Tools, inLabs, pickHitsTarget, targetNodes } from "./shared";
@@ -11,9 +11,27 @@ type Question = { id: string; type: "identify" | "locate"; serial: number; place
 type Outcome = { correct: boolean; note: string };
 
 const IDENTIFY_SHARE = 0.65;
+const TISSUES: { tissue: Tissue | null; label: string }[] = [
+  { tissue: null, label: "All" },
+  { tissue: "bone", label: "Bones" },
+  { tissue: "muscle", label: "Muscles" },
+  { tissue: "nerve", label: "Nerves" },
+  { tissue: "vessel", label: "Vessels" },
+  { tissue: "ligament", label: "Ligaments" },
+];
 
 export default function Quiz({ mode, scene, progress, labs, record, onPick }: Shared & { mode: QuizMode }) {
-  const pool = useMemo(() => STRUCTURES.filter((s) => practicable(s) && inLabs(s, labs)).map((s) => s.id), [labs]);
+  const [chosenTissue, setChosenTissue] = useState<Tissue | null>(null);
+  const tissue = mode === "identify" ? chosenTissue : null;
+  const pool = useMemo(() => {
+    const ids: string[] = [];
+    for (const s of STRUCTURES) {
+      if (!practicable(s) || !inLabs(s, labs)) continue;
+      if (tissue && tissueOf(s) !== tissue) continue;
+      ids.push(s.id);
+    }
+    return ids;
+  }, [labs, tissue]);
   const [question, setQuestion] = useState<Question | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [answer, setAnswer] = useState("");
@@ -108,18 +126,30 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
     return () => onPick(null);
   });
 
-  if (pool.length === 0) return <p className="muted">Choose at least one lab above to get questions.</p>;
-  const missedToggle = mode !== "adaptive" && (
-    <label className="small" style={{ display: "block", margin: "6px 0" }}>
-      <input type="checkbox" checked={missedOnly} onChange={(event) => setMissedOnly(event.target.checked)} /> Missed only
-    </label>
+  if (pool.length === 0 && !tissue) return <p className="muted">Choose at least one lab above to get questions.</p>;
+  const filters = mode !== "adaptive" && (
+    <>
+      {mode === "identify" && (
+        <div className="row" style={{ margin: "6px 0" }}>
+          <span className="small muted">Test me on</span>
+          {TISSUES.map((entry) => (
+            <button className="btn" key={entry.label} aria-pressed={chosenTissue === entry.tissue} onClick={() => setChosenTissue(entry.tissue)}>
+              {entry.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <label className="small" style={{ display: "block", margin: "6px 0" }}>
+        <input type="checkbox" checked={missedOnly} onChange={(event) => setMissedOnly(event.target.checked)} /> Missed only
+      </label>
+    </>
   );
   if (!question) {
-    if (!missedOnly) return null;
+    if (!missedOnly && !tissue) return null;
     return (
       <div>
-        {missedToggle}
-        <p className="muted">No missed structures left in these labs.</p>
+        {filters}
+        <p className="muted">{missedOnly ? "No missed structures left for this choice." : "Nothing of this kind in the chosen labs."}</p>
       </div>
     );
   }
@@ -135,7 +165,7 @@ export default function Quiz({ mode, scene, progress, labs, record, onPick }: Sh
           {session.right} of {session.total} right this session
         </span>
       </div>
-      {missedToggle}
+      {filters}
 
       {question.type === "identify" && !outcome && (
         <>

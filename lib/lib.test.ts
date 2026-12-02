@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BY_ID, MANIFEST, STRUCTURES, hasAsset } from "./syllabus";
+import { BY_ID, MANIFEST, STRUCTURES, hasAsset, tissueOf } from "./syllabus";
 import { grade } from "./grade";
 import { buildDeck, emptyStat, mastery, pickNext, recordAnswer, Stats } from "./adaptive";
 import { summarize } from "./progress";
@@ -175,5 +175,24 @@ describe("progress summary", () => {
     expect(summary.labs[9].right).toBe(1);
     expect(summary.review[0]).toBe("soleus");
     expect(summary.labs[8].total).toBeGreaterThan(50);
+  });
+});
+
+describe("tissue of a structure", () => {
+  it("takes the tissue of the model part, or of the part a landmark is pinned to", () => {
+    expect(tissueOf(BY_ID["sartorius"])).toBe("muscle");
+    expect(tissueOf(BY_ID["femoral-nerve"])).toBe("nerve");
+    expect(tissueOf(BY_ID["greater-trochanter"])).toBe("bone");
+    expect(tissueOf(BY_ID["sacrospinous-ligament"])).toBe("ligament");
+  });
+
+  it("counts arteries and veins as vessels", () => {
+    expect(tissueOf(BY_ID["femoral-artery"])).toBe("vessel");
+    expect(tissueOf(BY_ID["femoral-vein"])).toBe("vessel");
+  });
+
+  it("gives no single tissue to a mixed region or a space", () => {
+    expect(tissueOf(BY_ID["femoral-triangle"])).toBeNull();
+    expect(tissueOf(BY_ID["abdominal-cavity"])).toBeNull();
   });
 });

@@ -120,3 +120,36 @@ export function structureForNode(nodeId: string): Structure | null {
   }
   return best;
 }
+
+export type Tissue = "bone" | "muscle" | "nerve" | "vessel" | "ligament";
+
+const LAYER_TISSUE: Partial<Record<Layer, Tissue>> = {
+  bone: "bone",
+  muscle: "muscle",
+  nerve: "nerve",
+  artery: "vessel",
+  vein: "vessel",
+  ligament: "ligament",
+};
+
+// The one tissue a structure is made of, read from the model parts it stands on.
+// Mixed regions and spaces marked by a floating pin have none.
+export function tissueOf(s: Structure): Tissue | null {
+  const target = targetOf(s);
+  const layers: Layer[] = [];
+  for (const node of target.nodes) {
+    layers.push(MANIFEST.nodes[node].layer);
+  }
+  for (const pin of target.pins) {
+    if (pin.floating || !pin.node) return null;
+    layers.push(MANIFEST.nodes[pin.node].layer);
+  }
+  let found: Tissue | null = null;
+  for (const layer of layers) {
+    const tissue = LAYER_TISSUE[layer];
+    if (!tissue) return null;
+    if (found && found !== tissue) return null;
+    found = tissue;
+  }
+  return found;
+}
