@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BY_ID, STRUCTURES, Tissue, practicable, targetOf, tissueOf } from "../lib/syllabus";
 import { grade } from "../lib/grade";
 import { Stats, buildDeck, pickNext, recordAnswer } from "../lib/adaptive";
-import { ClickAction, Shared, StatusTag, StructureCard, Tools, inLabs, pickHitsTarget, targetNodes } from "./shared";
+import { ClickAction, Shared, StarButton, StatusTag, StructureCard, Tools, inLabs, pickHitsTarget, targetNodes } from "./shared";
 
 export type QuizMode = "identify" | "locate" | "adaptive";
 type Question = { id: string; type: "identify" | "locate"; serial: number; place: number; of: number };
@@ -20,18 +20,23 @@ const TISSUES: { tissue: Tissue | null; label: string }[] = [
   { tissue: "ligament", label: "Ligaments" },
 ];
 
-export default function Quiz({ mode, scene, side, progress, labs, record, onPick }: Shared & { mode: QuizMode }) {
+export default function Quiz({ mode, scene, side, progress, labs, record, toggleStar, onPick }: Shared & { mode: QuizMode }) {
   const [chosenTissue, setChosenTissue] = useState<Tissue | null>(null);
   const tissue = mode === "identify" ? chosenTissue : null;
+  const [starredOnly, setStarredOnly] = useState(false);
+  // Read through a ref so starring a structure mid-question does not restart the round.
+  const favouritesRef = useRef(progress.favourites);
+  favouritesRef.current = progress.favourites;
   const pool = useMemo(() => {
     const ids: string[] = [];
     for (const s of STRUCTURES) {
       if (!practicable(s) || !inLabs(s, labs)) continue;
       if (tissue && tissueOf(s) !== tissue) continue;
+      if (starredOnly && !favouritesRef.current.includes(s.id)) continue;
       ids.push(s.id);
     }
     return ids;
-  }, [labs, tissue]);
+  }, [labs, tissue, starredOnly]);
   const [question, setQuestion] = useState<Question | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [answer, setAnswer] = useState("");
@@ -126,7 +131,7 @@ export default function Quiz({ mode, scene, side, progress, labs, record, onPick
     return () => onPick(null);
   });
 
-  if (pool.length === 0 && !tissue) return <p className="muted">Choose at least one lab above to get questions.</p>;
+  if (pool.length === 0 && !tissue && !starredOnly) return <p className="muted">Choose at least one lab above to get questions.</p>;
   const filters = mode !== "adaptive" && (
     <>
       {mode === "identify" && (
@@ -142,14 +147,17 @@ export default function Quiz({ mode, scene, side, progress, labs, record, onPick
       <label className="small" style={{ display: "block", margin: "6px 0" }}>
         <input type="checkbox" checked={missedOnly} onChange={(event) => setMissedOnly(event.target.checked)} /> Missed only
       </label>
+      <label className="small" style={{ display: "block", margin: "6px 0" }}>
+        <input type="checkbox" checked={starredOnly} onChange={(event) => setStarredOnly(event.target.checked)} /> Favourites only
+      </label>
     </>
   );
   if (!question) {
-    if (!missedOnly && !tissue) return null;
+    if (!missedOnly && !tissue && !starredOnly) return null;
     return (
       <div>
         {filters}
-        <p className="muted">{missedOnly ? "No missed structures left for this choice." : "Nothing of this kind in the chosen labs."}</p>
+        <p className="muted">Nothing matches these filters in the chosen labs.</p>
       </div>
     );
   }
@@ -234,6 +242,7 @@ export default function Quiz({ mode, scene, side, progress, labs, record, onPick
             <button className="btn primary" type="submit" autoFocus>
               Next structure
             </button>
+            <StarButton id={question.id} progress={progress} toggleStar={toggleStar} />
             {!outcome.correct && (
               <button className="btn" type="button" onClick={() => setOutcome({ correct: true, note: "Marked correct by you." })}>
                 I had it right

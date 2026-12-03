@@ -13,6 +13,7 @@ export type Shared = {
   labs: number[];
   record: (id: string, correct: boolean) => void;
   addExam: (exam: ExamResult) => void;
+  toggleStar: (id: string) => void;
   onPick: (handler: ((pick: Pick | null) => void) | null) => void;
 };
 
@@ -49,6 +50,15 @@ export function StatusTag({ s }: { s: Structure }) {
   if (s.quiz === false) return <span className="tag notseen">Explore only</span>;
   if (status === "lab") return null;
   return <span className={"tag " + status}>{STATUS_LABEL[status]}</span>;
+}
+
+export function StarButton({ id, progress, toggleStar }: { id: string; progress: Progress; toggleStar: (id: string) => void }) {
+  const starred = progress.favourites.includes(id);
+  return (
+    <button className="btn" type="button" aria-pressed={starred} onClick={() => toggleStar(id)}>
+      {starred ? "\u2605 Favourited" : "\u2606 Favourite"}
+    </button>
+  );
 }
 
 export function StructureCard({ s, onJump }: { s: Structure; onJump?: (id: string) => void }) {

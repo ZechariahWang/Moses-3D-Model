@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnatomyScene, Pick, Side } from "../lib/scene";
 import { LABS } from "../lib/syllabus";
 import { recordAnswer } from "../lib/adaptive";
-import { ExamResult, Progress, loadProgress, saveProgress } from "../lib/progress";
+import { ExamResult, Progress, emptyProgress, loadProgress, saveProgress, toggleFavourite } from "../lib/progress";
 import { Shared } from "../components/shared";
 import Explore from "../components/Explore";
 import Quiz from "../components/Quiz";
@@ -39,7 +39,7 @@ export default function Page() {
   const [mode, setMode] = useState<Mode>("explore");
   const [labs, setLabs] = useState<number[]>(LABS);
   const [side, setSide] = useState<Side>("right");
-  const [progress, setProgress] = useState<Progress>({ stats: {}, exams: [] });
+  const [progress, setProgress] = useState<Progress>(emptyProgress());
 
   useEffect(() => {
     setProgress(loadProgress());
@@ -75,6 +75,14 @@ export default function Page() {
     });
   }, []);
 
+  const toggleStar = useCallback((id: string) => {
+    setProgress((old) => {
+      const next = { ...old, favourites: toggleFavourite(old.favourites, id) };
+      saveProgress(next);
+      return next;
+    });
+  }, []);
+
   const onPick = useCallback((handler: ((pick: Pick | null) => void) | null) => {
     pickHandler.current = handler;
   }, []);
@@ -83,7 +91,7 @@ export default function Page() {
     setLabs((old) => (old.includes(lab) ? old.filter((value) => value !== lab) : [...old, lab].sort((a, b) => a - b)));
   }
 
-  const shared: Shared | null = scene ? { scene, side, progress, labs, record, addExam, onPick } : null;
+  const shared: Shared | null = scene ? { scene, side, progress, labs, record, addExam, toggleStar, onPick } : null;
 
   return (
     <main className="app">
@@ -130,7 +138,7 @@ export default function Page() {
               progress={progress}
               onPractise={() => setMode("adaptive")}
               onReset={() => {
-                const empty = { stats: {}, exams: [] };
+                const empty = { ...emptyProgress(), favourites: progress.favourites };
                 saveProgress(empty);
                 setProgress(empty);
               }}

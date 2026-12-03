@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BY_ID, MANIFEST, STRUCTURES, hasAsset, tissueOf } from "./syllabus";
 import { grade } from "./grade";
 import { buildDeck, emptyStat, mastery, pickNext, recordAnswer, Stats } from "./adaptive";
-import { summarize } from "./progress";
+import { summarize, toggleFavourite, withDefaults } from "./progress";
 
 describe("audit: syllabus against exported assets", () => {
   it("gives every mesh and pin structure a real exported asset", () => {
@@ -194,5 +194,21 @@ describe("tissue of a structure", () => {
   it("gives no single tissue to a mixed region or a space", () => {
     expect(tissueOf(BY_ID["femoral-triangle"])).toBeNull();
     expect(tissueOf(BY_ID["abdominal-cavity"])).toBeNull();
+  });
+});
+
+describe("favourites", () => {
+  it("stars a structure once and removes it on the second toggle", () => {
+    const starred = toggleFavourite([], "sartorius");
+    expect(starred).toEqual(["sartorius"]);
+    expect(toggleFavourite(starred, "femur")).toEqual(["sartorius", "femur"]);
+    expect(toggleFavourite(starred, "sartorius")).toEqual([]);
+  });
+
+  it("keeps progress that was saved before favourites existed", () => {
+    const old = withDefaults({ stats: { sartorius: emptyStat() }, exams: [] });
+    expect(old?.favourites).toEqual([]);
+    expect(Object.keys(old?.stats ?? {})).toEqual(["sartorius"]);
+    expect(withDefaults({ nonsense: true })).toBeNull();
   });
 });

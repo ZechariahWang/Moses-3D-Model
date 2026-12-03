@@ -9,7 +9,7 @@ export type ExamResult = {
   missed: string[];
 };
 
-export type Progress = { stats: Stats; exams: ExamResult[] };
+export type Progress = { stats: Stats; exams: ExamResult[]; favourites: string[] };
 
 export type LabSummary = { right: number; wrong: number; total: number; seen: number; mastered: number };
 export type Summary = {
@@ -22,17 +22,33 @@ export type Summary = {
 
 const STORAGE_KEY = "knes259-progress-v1";
 
+export function emptyProgress(): Progress {
+  return { stats: {}, exams: [], favourites: [] };
+}
+
+// Saved progress as the current shape, or null when it is not progress at all.
+export function withDefaults(saved: unknown): Progress | null {
+  const parsed = saved as Partial<Progress> | null;
+  if (!parsed || !parsed.stats || !parsed.exams) return null;
+  return { stats: parsed.stats, exams: parsed.exams, favourites: parsed.favourites ?? [] };
+}
+
+export function toggleFavourite(favourites: string[], id: string): string[] {
+  if (favourites.includes(id)) return favourites.filter((other) => other !== id);
+  return [...favourites, id];
+}
+
 export function loadProgress(): Progress {
   try {
     const text = window.localStorage.getItem(STORAGE_KEY);
     if (text) {
-      const parsed = JSON.parse(text) as Progress;
-      if (parsed.stats && parsed.exams) return parsed;
+      const parsed = withDefaults(JSON.parse(text));
+      if (parsed) return parsed;
     }
   } catch {
     // Storage can be blocked or corrupt; start fresh rather than crash.
   }
-  return { stats: {}, exams: [] };
+  return emptyProgress();
 }
 
 export function saveProgress(progress: Progress): void {
